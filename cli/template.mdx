@@ -1,0 +1,92 @@
+---
+title: "whyspec template — get raw file templates"
+description: "CLI reference for whyspec template. Prints a raw markdown file template to stdout by type: intent, design, tasks, context, or debug."
+---
+
+`whyspec template` prints a raw markdown template to stdout without creating any files or folders. It is useful for previewing the structure that `whyspec plan` and `whyspec debug` use when scaffolding change folders, for integrating templates into custom tooling, or for AI agents that need to render a template themselves rather than delegating file creation to the CLI.
+
+## Synopsis
+
+```bash
+whyspec template <type>
+```
+
+## Description
+
+When you run `whyspec template`, the CLI:
+
+1. Validates that the provided type is one of the five recognized values.
+2. Fetches the raw template string for that type.
+3. Prints the template to stdout (non-JSON mode) or returns it as a `{ type, content }` JSON object (`--json` mode).
+
+No files are created. No directories are modified.
+
+## Arguments
+
+<ParamField path="type" type="string" required>
+  The template type to print. Must be one of: `intent`, `design`, `tasks`, `context`, or `debug`. Passing any other value exits with an error listing the valid types.
+</ParamField>
+
+## Available types
+
+| Type | Used by | Description |
+|---|---|---|
+| `intent` | `whyspec plan` | Template for `intent.md` — why the change exists, the problem being solved, and success criteria. |
+| `design` | `whyspec plan` | Template for `design.md` — the approach, alternatives considered, and Decisions to Make (the Decision Bridge). |
+| `tasks` | `whyspec plan` | Template for `tasks.md` — a verification-first checklist with `## Tasks` and `## Verification` sections. |
+| `context` | `whyspec capture` | XML context template for `ctx_<id>.md` — decisions made, surprises, trade-offs, and reasoning. |
+| `debug` | `whyspec debug` | Template for `debug.md` — the four scientific-method phases: Observation, Hypothesis, Experiment, Result. |
+
+## Options
+
+<ParamField path="--json" type="boolean">
+  Output a structured JSON object instead of the raw template string. Returns `{ type, content }`.
+</ParamField>
+
+## Example: preview the intent template
+
+```bash
+whyspec template intent
+```
+
+This prints the full `intent.md` template to stdout, showing the structure that `whyspec plan` writes into every new change folder.
+
+## Example: pipe a template into a file
+
+```bash
+whyspec template design > my-feature/design.md
+```
+
+## JSON output
+
+With `--json`, the command prints a `TemplateJsonOutput` object:
+
+```bash
+whyspec template intent --json
+```
+
+```json
+{
+  "type": "intent",
+  "content": "# Intent: {name}\n\n## Problem\n\n<!-- What problem does this solve? -->\n\n## Goals\n\n- [ ] \n\n## Non-Goals\n\n- \n\n## Success Criteria\n\n- \n"
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `type` | `string` | The template type that was requested. |
+| `content` | `string` | The full raw template content as a string. |
+
+## Error: invalid type
+
+If an unrecognized type is provided, the command exits with an error:
+
+```bash
+$ whyspec template unknown
+
+Error: Invalid template type "unknown". Valid types: intent, design, tasks, context, debug
+```
+
+<Note>
+  Template content is embedded in the CLI binary and is always consistent with what `whyspec plan` and `whyspec debug` write to disk. Use `whyspec template` to inspect the exact structure before filling in a change folder manually.
+</Note>

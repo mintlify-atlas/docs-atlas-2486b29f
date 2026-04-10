@@ -1,0 +1,153 @@
+---
+title: "Contributing to WhySpec: dev setup and PR guide"
+description: "WhySpec is MIT-licensed and open to contributions. Learn how to set up a dev environment, run tests, follow code conventions, and submit a pull request."
+---
+
+WhySpec is MIT-licensed and welcomes contributions of all kinds — bug fixes, new commands, new adapters, documentation improvements, and more. The project is a TypeScript CLI built with Commander.js, tested with Vitest, and structured to make adding commands and adapters straightforward.
+
+## Prerequisites
+
+- **Node.js** >= 20
+- **npm** >= 10
+
+## Setting up your environment
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/gitwhy-cli/whyspec.git
+    cd whyspec
+    ```
+  </Step>
+  <Step title="Install dependencies">
+    ```bash
+    npm install
+    ```
+  </Step>
+  <Step title="Build the project">
+    TypeScript compiles to `dist/`, which is where the CLI entry point lives. Run the build before using the local CLI.
+
+    ```bash
+    npm run build
+    ```
+
+    <Note>
+      `dist/` and `node_modules/` are gitignored. You must run `npm install` and `npm run build` after every fresh clone.
+    </Note>
+  </Step>
+  <Step title="Run the test suite">
+    ```bash
+    npm test
+    ```
+  </Step>
+</Steps>
+
+## Build commands
+
+<CodeGroup>
+
+```bash build
+npm run build
+```
+
+```bash test
+npm test
+
+# Watch mode
+npx vitest --watch
+
+# Single file
+npx vitest run src/commands/__tests__/plan.test.ts
+```
+
+```bash lint and format
+npm run lint
+npm run format
+```
+
+```bash typecheck
+npm run typecheck
+```
+
+</CodeGroup>
+
+## Project structure
+
+```
+whyspec/
+  src/
+    cli/            # CLI entry point — Commander.js setup
+    commands/       # Command handlers: init, plan, execute, capture, show, search, debug
+    core/           # Business logic: context, templates, search scoring, config, storage
+    utils/          # Shared utilities: slugify, git helpers, telemetry
+    adapters/       # Tool adapters: Claude Code, Cursor, Codex, AGENTS.md
+  skill-sources/    # Source SKILL.md files for each agent command (one folder per command)
+  dist/             # Compiled output (gitignored)
+```
+
+## Key patterns
+
+Understanding these three patterns will help you contribute code that fits the existing design:
+
+**CLI-as-oracle.** Every command supports a `--json` flag that returns structured output. This lets AI agents consume WhySpec output directly without parsing human-readable text. When adding a new command, always implement `--json`.
+
+**Decision Bridge.** The `design.md` file contains a "Decisions to Make" section with open questions. When `whyspec capture` runs, it resolves those questions into "Decisions Made" in the context file, with delta visualization that highlights surprises. New commands that touch the planning or capture flow should respect this contract.
+
+**Context format.** Context files (`ctx_<id>.md`) use GitWhy SaaS XML format — bold-colon metadata headers followed by a `<context>` XML body. The context ID is `ctx_` followed by 8 alphanumeric characters (e.g., `ctx_a1b2c3d4`). This format is shared with the GitWhy cloud platform, so any changes to context serialization have compatibility implications.
+
+## Adding a new command
+
+<Steps>
+  <Step title="Create the command handler">
+    Add `src/commands/your-command.ts` with a handler function that accepts parsed CLI options.
+  </Step>
+  <Step title="Wire it into the CLI">
+    Register the command in `src/cli/index.ts` using Commander's `.command()` API. Include a `--json` flag.
+  </Step>
+  <Step title="Expose it to AI agents (if applicable)">
+    If the command should be available to AI agents, add it to `WHYSPEC_COMMANDS` and `COMMAND_DESCRIPTIONS` in `src/adapters/types.ts`.
+  </Step>
+  <Step title="Add tests">
+    Create `src/commands/__tests__/your-command.test.ts`. Mock file system operations — don't write to real directories.
+  </Step>
+</Steps>
+
+## Code style
+
+- **TypeScript strict mode** — no `any` types
+- **ESM** — use `import`/`export`, not `require`
+- **Zod** — for runtime validation of CLI inputs and JSON responses
+- **Prettier + ESLint** — run `npm run format` and `npm run lint` before committing
+
+## Pull request guidelines
+
+**Branch naming:** use `feat/description`, `fix/description`, or `docs/description`.
+
+**Commit messages:** follow [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+feat: add template command
+fix: handle missing change folder
+docs: update README cross-tool table
+test: add capture command tests
+```
+
+**Before submitting, verify:**
+
+- `npm run typecheck` passes — zero type errors
+- `npm test` passes — all tests green
+- `npm run lint` passes
+- New commands have tests in `__tests__/`
+- New adapters have tests in `src/adapters/adapters.test.ts`
+
+<Tip>
+  Post a WhySpec context to your PR with `git why post-pr`. PRs that include reasoning — why you made the choices you did, what alternatives you considered — are easier to review and more likely to be merged.
+</Tip>
+
+## Getting help
+
+Open an issue or start a discussion on [GitHub](https://github.com/gitwhy-cli/whyspec/issues). For questions about the GitWhy cloud platform, see [GitWhy cloud: scale reasoning across teams and repos](/gitwhy-integration).
+
+## License
+
+WhySpec is released under the [MIT License](https://github.com/gitwhy-cli/whyspec/blob/main/LICENSE) — free to use, modify, and distribute.

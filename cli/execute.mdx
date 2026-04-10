@@ -1,0 +1,95 @@
+---
+title: "whyspec execute — run implementation with full context"
+description: "CLI reference for whyspec execute. Loads intent, design, and tasks as a context bundle with real-time task progress for the active change."
+---
+
+`whyspec execute` is the second step in the core workflow. It reads the three planning artifacts created by `whyspec plan` — `intent.md`, `design.md`, and `tasks.md` — and returns them as a unified context bundle. The command also parses task progress in real time, letting both developers and AI agents know exactly how many tasks remain before the change is complete.
+
+## Synopsis
+
+```bash
+whyspec execute [name]
+```
+
+## Description
+
+When you run `whyspec execute`, the CLI:
+
+1. Resolves the target change by name (or selects the most recent active change if omitted).
+2. Reads the content of `intent.md`, `design.md`, and `tasks.md` from `.gitwhy/changes/<name>/`.
+3. Parses `tasks.md` for checkbox items inside the `## Tasks` section, counting completed (`- [x]`) and pending (`- [ ]`) tasks. Checkboxes in `## Verification` and other sections are ignored.
+4. In terminal mode, displays a live progress view with all tasks listed.
+5. In `--json` mode, returns all file contents and a structured progress object for agent consumption.
+
+## Arguments
+
+<ParamField path="name" type="string">
+  Name of the change to execute, for example `add-jwt-auth`. Optional — if omitted, the CLI resolves the most recently created active change.
+</ParamField>
+
+## Options
+
+<ParamField path="--json" type="boolean">
+  Output a structured JSON object instead of terminal output. Returns all three planning file contents, task progress, and the list of pending tasks with their line numbers.
+</ParamField>
+
+## JSON output
+
+With `--json`, the command prints an `ExecuteJsonOutput` object:
+
+```bash
+whyspec execute "add-jwt-auth" --json
+```
+
+```json
+{
+  "change_name": "add-jwt-auth",
+  "intent": "# Intent: add-jwt-auth\n\n...",
+  "design": "# Design: add-jwt-auth\n\n...",
+  "tasks": "# Tasks: add-jwt-auth\n\n## Tasks\n- [x] Write failing tests\n- [ ] Implement JWT middleware\n",
+  "intent_content": "# Intent: add-jwt-auth\n\n...",
+  "design_content": "# Design: add-jwt-auth\n\n...",
+  "tasks_content": "# Tasks: add-jwt-auth\n\n## Tasks\n- [x] Write failing tests\n- [ ] Implement JWT middleware\n",
+  "progress": {
+    "total": 2,
+    "completed": 1,
+    "remaining": 1
+  },
+  "pending_tasks": [
+    {
+      "line": 6,
+      "description": "Implement JWT middleware"
+    }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `change_name` | `string` | The resolved change name. |
+| `intent` | `string` | Full content of `intent.md`. |
+| `design` | `string` | Full content of `design.md`. |
+| `tasks` | `string` | Full content of `tasks.md`. |
+| `intent_content` | `string` | Alias of `intent` (for backwards compatibility). |
+| `design_content` | `string` | Alias of `design`. |
+| `tasks_content` | `string` | Alias of `tasks`. |
+| `progress.total` | `number` | Total task count in the `## Tasks` section. |
+| `progress.completed` | `number` | Number of completed tasks (`- [x]`). |
+| `progress.remaining` | `number` | Number of pending tasks (`- [ ]`). |
+| `pending_tasks` | `array` | Each pending task with its 1-indexed `line` number and `description`. |
+
+## Terminal output
+
+```bash
+$ whyspec execute add-jwt-auth
+
+  Executing: add-jwt-auth
+     ✓ 1. Write failing tests
+     ○ 2. Implement JWT middleware
+     ○ 3. Add token refresh logic
+     1/3 tasks complete
+```
+
+<Note>
+  Task progress is read directly from `tasks.md` on every invocation. Mark tasks complete by editing the file and changing `- [ ]` to `- [x]`.
+</Note>

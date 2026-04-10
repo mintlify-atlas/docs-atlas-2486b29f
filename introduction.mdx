@@ -1,0 +1,78 @@
+---
+title: "WhySpec: The Reasoning Layer for AI-Assisted Development"
+description: "WhySpec captures why code was built the way it was — preserving decisions, trade-offs, and surprises so reasoning survives beyond any single chat session."
+---
+
+WhySpec is a spec-driven context engineering framework for AI coding agents. It fills the reasoning gap that tools like Claude Code, Cursor, Copilot, and Codex leave open: code tells you *what* was built, tests tell you *how* it works, but only reasoning tells you *why* it exists.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install WhySpec and run your first plan → execute → capture loop in minutes.
+  </Card>
+  <Card title="Core concepts" icon="lightbulb" href="/concepts">
+    Understand the Decision Bridge, context IDs, and the CLI-as-oracle pattern.
+  </Card>
+  <Card title="Agent integrations" icon="robot" href="/integrations/overview">
+    Set up WhySpec for Claude Code, Cursor, Codex, Copilot, and more.
+  </Card>
+  <Card title="CLI reference" icon="terminal" href="/cli/overview">
+    Explore every command, flag, and JSON output format.
+  </Card>
+</CardGroup>
+
+## How it works
+
+WhySpec structures AI coding work into three phases that preserve human judgment at every step.
+
+<Steps>
+  <Step title="Plan — surface decisions before coding">
+    Run `whyspec plan <name>` (or `/whyspec:plan` in Claude Code) to create a change folder with three files: `intent.md` (why the change exists), `design.md` (approach + open decisions), and `tasks.md` (verification-first checklist). The Decision Bridge records every open question your AI agent will need to resolve.
+
+    ```bash
+    whyspec plan add-jwt-auth
+    # Created .gitwhy/changes/add-jwt-auth/
+    #   ✓ intent.md  — why this change exists
+    #   ✓ design.md  — approach + 3 decisions to make
+    #   ✓ tasks.md   — verification-first checklist
+    ```
+  </Step>
+  <Step title="Execute — code with full context">
+    Run `whyspec execute <name>` to give your AI agent the complete plan as context. The agent reads intent, design, and tasks before writing a single line of code.
+
+    ```bash
+    whyspec execute add-jwt-auth
+    # Returns intent + design + tasks as structured context
+    ```
+  </Step>
+  <Step title="Capture — record what actually happened">
+    After implementation, run `whyspec capture <name>` to save the reasoning. The Decision Bridge resolves — showing which decisions matched the plan, which changed, and what surprised you.
+
+    ```bash
+    whyspec capture add-jwt-auth
+    # Decision Bridge resolved:
+    #   ✓ Token storage: httpOnly cookie (XSS > CSRF)
+    #   ✓ Hashing: bcrypt (Node.js ecosystem)
+    #   ⚠ SURPRISE: Added 2FA (security review)
+    # Saved to ctx_a1b2c3d4.md
+    ```
+  </Step>
+</Steps>
+
+## Why reasoning matters
+
+In an era where AI writes most of the code, the human contribution isn't the syntax — it's the judgment. WhySpec preserves that judgment so it survives beyond the chat session that created it.
+
+<CardGroup cols={2}>
+  <Card title="Decision Bridge" icon="bridge" href="/concepts">
+    Track how reasoning evolves from intent to outcome. See what was anticipated, what changed, and what surprised you.
+  </Card>
+  <Card title="Workflows" icon="arrow-right-arrow-left" href="/workflows/plan-execute-capture">
+    Common patterns: feature development, debugging, reviewing past decisions, and team collaboration.
+  </Card>
+  <Card title="Cross-agent support" icon="plug" href="/integrations/overview">
+    Works with Claude Code, Cursor, Codex, Copilot, Windsurf, Cline, Amazon Q, and RooCode.
+  </Card>
+  <Card title="GitWhy integration" icon="cloud" href="/gitwhy-integration">
+    Scale from local reasoning to team-wide decision tracking with the GitWhy SaaS platform.
+  </Card>
+</CardGroup>

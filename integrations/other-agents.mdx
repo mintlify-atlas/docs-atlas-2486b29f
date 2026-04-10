@@ -1,0 +1,83 @@
+---
+title: "WhySpec with Copilot, Windsurf, Cline, and more"
+description: "WhySpec supports GitHub Copilot, Windsurf, Cline, Amazon Q, and RooCode by appending CLI-as-oracle instructions to AGENTS.md at your project root."
+---
+
+Several AI coding agents — including GitHub Copilot, Windsurf, Cline, Amazon Q, and RooCode — read project-level instructions from an `AGENTS.md` file at the project root. When you select any of these tools during `whyspec init`, WhySpec appends its instructions to `AGENTS.md`. The agent then calls WhySpec CLI commands directly, with no slash commands needed.
+
+## Supported agents
+
+| Agent | How it reads AGENTS.md |
+|---|---|
+| GitHub Copilot | Reads `AGENTS.md` for workspace instructions in Copilot Chat |
+| Windsurf | Reads `AGENTS.md` as project-level rules |
+| Cline | Reads `AGENTS.md` for project context on each task |
+| Amazon Q | Reads `AGENTS.md` for project-scoped instructions |
+| RooCode | Reads `AGENTS.md` as the active project instruction file |
+
+## Setup
+
+<Steps>
+  <Step title="Run whyspec init">
+    In your project directory, run:
+
+    ```bash
+    whyspec init
+    ```
+
+    Select one or more AGENTS.md-based tools (Copilot, Windsurf, Cline, Amazon Q, or RooCode) in the interactive tool picker.
+  </Step>
+
+  <Step title="Verify AGENTS.md">
+    WhySpec writes (or appends to) `AGENTS.md` in your project root. The file contains:
+
+    - A commands table with all six WhySpec commands and their descriptions
+    - The CLI-as-oracle pattern explaining how to use `--json` flags
+    - A full plan → execute → capture workflow example
+    - Decision Bridge explanation with before/after examples
+    - Debugging workflow using the scientific method
+  </Step>
+
+  <Step title="Start using WhySpec in your agent">
+    Open a chat session in your chosen agent. Ask it to plan, execute, or capture a change and it will call the WhySpec CLI directly:
+
+    ```
+    Plan adding a rate limiter to the API
+    ```
+
+    The agent calls `whyspec plan --json "add-rate-limiter"`, reads the returned templates, and creates the plan files.
+  </Step>
+</Steps>
+
+## How AGENTS.md integration works
+
+Unlike Claude Code and Cursor, AGENTS.md-based tools don't have a slash command mechanism. Instead, the agent reads `AGENTS.md` as part of its context for every task and learns to call WhySpec CLI commands directly.
+
+The instructions in `AGENTS.md` teach the agent the CLI-as-oracle pattern:
+
+```bash
+# Always use --json to get structured output
+whyspec plan --json "add-rate-limiter"
+whyspec execute --json "add-rate-limiter"
+whyspec capture --json "add-rate-limiter"
+```
+
+The CLI returns structured JSON with paths, templates, and context. The agent parses the response and uses the returned data to create or read files — it never guesses paths or formats.
+
+<Tip>
+The agent uses `whyspec list --json` and `whyspec show --json` to get the current state of all changes in the project. This lets it orient itself on existing work before starting something new.
+</Tip>
+
+## What gets written to AGENTS.md
+
+WhySpec appends to `AGENTS.md` rather than replacing it, so any existing project instructions are preserved. The appended section includes:
+
+- **Commands table** — all six `whyspec <command> --json` invocations with descriptions
+- **CLI-as-oracle pattern** — how to call the CLI and parse JSON responses
+- **Full workflow example** — plan → execute → capture with real sample output
+- **Decision Bridge explanation** — before/after table showing how decisions evolve
+- **Debug workflow** — scientific method steps with Iron Law (no fix without root cause)
+
+<Note>
+Codex CLI also reads `AGENTS.md` and gets this same file written during `whyspec init`. For Codex, WhySpec additionally installs native skills to `~/.codex/skills/`. See the [Codex integration guide](/integrations/codex) for details.
+</Note>

@@ -1,80 +1,172 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Get started with WhySpec in under 5 minutes"
+description: "Install WhySpec, initialize your project, and run your first plan → execute → capture loop to preserve decisions and reasoning alongside your code."
 ---
 
-## Get started in three steps
+WhySpec adds a reasoning layer to your AI coding workflow. In the next few minutes you'll install the CLI, wire it into your project, and walk through the three-phase loop — plan, execute, capture — that turns ephemeral chat decisions into durable, searchable context files.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Install WhySpec">
+    Install the WhySpec CLI globally with your package manager of choice.
 
-### Step 1: Set up your local environment
+    <CodeGroup>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```bash npm
+    npm install -g @gitwhy-cli/whyspec
+    ```
 
-### Step 2: Deploy your changes
+    ```bash yarn
+    yarn global add @gitwhy-cli/whyspec
+    ```
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    ```bash pnpm
+    pnpm add -g @gitwhy-cli/whyspec
+    ```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    </CodeGroup>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    Verify the install:
 
-### Step 3: Go live
+    ```bash
+    whyspec --version
+    ```
+  </Step>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+  <Step title="Initialize your project">
+    Run `whyspec init` from the root of any existing project. WhySpec will ask which AI tools you use and generate the right agent config files for each.
 
-## Next steps
+    ```bash
+    cd your-project
+    whyspec init
+    ```
 
-Now that you have your docs running, explore these key features:
+    This creates a `.gitwhy/` directory and writes agent integration files (such as `.claude/commands/` for Claude Code or `.cursor/commands/` for Cursor) so your AI agent knows how to call WhySpec automatically.
 
-<CardGroup cols={2}>
+    <Tip>
+      Run `whyspec init` even if you only use the CLI directly — it sets up the `.gitwhy/` directory structure and default config.
+    </Tip>
+  </Step>
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+  <Step title="Plan — surface decisions before coding">
+    Before writing code, declare your intent and record the open questions your agent will need to resolve. Pass a slug that describes the change.
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+    ```bash
+    whyspec plan add-jwt-auth
+    ```
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+    ```text
+      Created .gitwhy/changes/add-jwt-auth/
+         ✓ intent.md  — why this change exists
+         ✓ design.md  — approach + decisions to make
+         ✓ tasks.md   — verification-first checklist
+         Decision Bridge: 3 open questions to resolve.
+    ```
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+    WhySpec creates three files in `.gitwhy/changes/add-jwt-auth/`:
 
-</CardGroup>
+    | File | Purpose |
+    |------|---------|
+    | `intent.md` | Why the change exists, constraints, and success criteria |
+    | `design.md` | Technical approach, trade-off matrix, and open decisions |
+    | `tasks.md` | Verification-first checklist (define done before starting) |
+
+    Open these files and fill in the context before you start coding. The `## Decisions to Make` checkboxes in `design.md` are the "before" side of the Decision Bridge — they become `## Decisions Made` after capture.
+  </Step>
+
+  <Step title="Execute — code with full context">
+    When you're ready to implement, run `whyspec execute` to surface the full plan as context for your agent.
+
+    ```bash
+    whyspec execute add-jwt-auth
+    ```
+
+    This reads `intent.md`, `design.md`, and `tasks.md` and returns them as structured context. When called from inside an agent (via `/whyspec:execute` in Claude Code or `/whyspec-execute` in Cursor), the agent receives the full plan before writing any code.
+
+    <Note>
+      `whyspec execute` doesn't write files — it's a read operation that assembles and surfaces the plan. The agent works through `tasks.md` and resolves the open decisions in `design.md` as it codes.
+    </Note>
+  </Step>
+
+  <Step title="Capture — record what actually happened">
+    After implementation is complete, capture the reasoning. WhySpec reads your `design.md` decisions, auto-detects commits since the plan was created, and writes a context file.
+
+    ```bash
+    whyspec capture add-jwt-auth
+    ```
+
+    ```text
+      Decision Bridge resolved:
+         ✓ Token storage: httpOnly cookie (XSS > CSRF)
+         ✓ Hashing: bcrypt (Node.js ecosystem)
+         ⚠ SURPRISE: Added 2FA (security review)
+      Saved to ctx_a1b2c3d4.md
+         change: add-jwt-auth  branch: main  commits: a1b2c3d, f4e5d6c
+    ```
+
+    The output file — `ctx_a1b2c3d4.md` inside `.gitwhy/changes/add-jwt-auth/` — contains a metadata header plus an XML template in GitWhy SaaS format for your agent to fill in with decisions, trade-offs, surprises, and file-level notes.
+
+    <Tip>
+      Commit `.gitwhy/` to your repository. The captured context files are the permanent record of why decisions were made — they're as valuable as the code itself.
+    </Tip>
+  </Step>
+</Steps>
+
+## Using WhySpec from inside your agent
+
+If you're using Claude Code, Cursor, or Codex, WhySpec installs slash commands so your agent can run the loop without leaving the chat.
+
+| Agent | Plan | Execute | Capture |
+|-------|------|---------|---------|
+| Claude Code | `/whyspec:plan` | `/whyspec:execute` | `/whyspec:capture` |
+| Cursor | `/whyspec-plan` | `/whyspec-execute` | `/whyspec-capture` |
+| Codex CLI | `$whyspec-plan` | `$whyspec-execute` | `$whyspec-capture` |
+
+Run `whyspec init` and select your tools — WhySpec writes the correct integration files for each agent automatically.
+
+## Machine-readable output with --json
+
+Every WhySpec command accepts a `--json` flag that returns structured JSON instead of human-readable terminal output. This lets your AI agent call WhySpec programmatically and parse the result to inform its own decisions.
+
+```bash
+whyspec plan add-jwt-auth --json
+```
+
+```json
+{
+  "path": ".gitwhy/changes/add-jwt-auth",
+  "templates": {
+    "intent": "# Intent: add-jwt-auth\n\n## Why This Change Exists\n...",
+    "design": "# Design: add-jwt-auth\n\n## Approach\n...",
+    "tasks": "# Tasks: add-jwt-auth\n\n## Verification\n..."
+  },
+  "context": "",
+  "rules": ""
+}
+```
+
+```bash
+whyspec capture add-jwt-auth --json
+```
+
+```json
+{
+  "template": "<context>\n  <title>...</title>\n  ...\n</context>",
+  "commits": ["a1b2c3d4e5f6...", "f4e5d6c7b8a9..."],
+  "files_changed": ["src/auth/middleware.ts", "src/routes/login.ts"],
+  "decisions_to_make": ["Token storage: cookie vs localStorage?", "Hashing: bcrypt vs argon2?"],
+  "change_name": "add-jwt-auth",
+  "change_path": ".gitwhy/changes/add-jwt-auth",
+  "context_id": "ctx_a1b2c3d4",
+  "file_path": ".gitwhy/changes/add-jwt-auth/ctx_a1b2c3d4.md"
+}
+```
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  The `--json` flag is what makes WhySpec a CLI-as-oracle: your agent queries it for structured data rather than parsing human-readable output. See [Concepts](/concepts) for more on this pattern.
 </Note>
+
+## What's next
+
+- [Concepts](/concepts) — understand the Decision Bridge, context IDs, and the CLI-as-oracle pattern
+- [Agent integrations](/integrations/overview) — set up WhySpec for your specific AI tool
+- [CLI reference](/cli/overview) — every command, flag, and output format

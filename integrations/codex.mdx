@@ -1,0 +1,87 @@
+---
+title: "WhySpec for Codex CLI: native skills setup"
+description: "Install six WhySpec native skills into Codex CLI via whyspec init and invoke them with $whyspec-plan, $whyspec-execute, and more after restarting Codex."
+---
+
+WhySpec integrates with Codex CLI through native skills. After running `whyspec init` and selecting Codex, six skill directories are installed into `~/.codex/skills/` — the global Codex skills location. WhySpec also writes an `AGENTS.md` to your project root so Codex has repo-level context.
+
+## Setup
+
+<Steps>
+  <Step title="Run whyspec init">
+    In your project directory, run:
+
+    ```bash
+    whyspec init
+    ```
+
+    Select **Codex CLI** in the interactive tool picker.
+  </Step>
+
+  <Step title="Verify the skills directory">
+    WhySpec installs six skill directories into the global Codex skills location:
+
+    ```
+    ~/.codex/skills/
+    ├── whyspec-plan/
+    │   ├── SKILL.md
+    │   └── agents/openai.yaml
+    ├── whyspec-execute/
+    ├── whyspec-capture/
+    ├── whyspec-show/
+    ├── whyspec-search/
+    └── whyspec-debug/
+    ```
+
+    Each skill directory contains a `SKILL.md` with workflow instructions and an `agents/openai.yaml` with display metadata.
+  </Step>
+
+  <Step title="Restart Codex">
+    Codex loads skills at startup. Restart Codex after running `whyspec init` for the skills to become available:
+
+    ```bash
+    codex
+    ```
+  </Step>
+</Steps>
+
+## Invoking skills
+
+Use the `$` prefix to invoke WhySpec skills in Codex:
+
+| Skill invocation | When to use |
+|---|---|
+| `$whyspec-plan <change-name>` | Planning a code change before coding |
+| `$whyspec-execute [change-name]` | Implementing from a plan |
+| `$whyspec-capture [change-name]` | Saving reasoning after coding |
+| `$whyspec-show [change-name]` | Reviewing the full Decision Bridge story |
+| `$whyspec-search <query>` | Finding past decisions and reasoning |
+| `$whyspec-debug <description>` | Debugging with the scientific method |
+
+### Example
+
+```
+$whyspec-plan refactor-auth-middleware
+```
+
+Codex reads the `whyspec-plan` skill, calls `whyspec plan --json "refactor-auth-middleware"`, and uses the returned templates to create the plan files.
+
+## AGENTS.md
+
+When you select Codex, `whyspec init` also writes an `AGENTS.md` to your project root. This file teaches Codex the CLI-as-oracle pattern — how to call `whyspec <command> --json` and parse structured responses — and provides a full example workflow with Decision Bridge explanation.
+
+The skills and `AGENTS.md` work together: skills give Codex the step-by-step workflow for each command, and `AGENTS.md` gives Codex the project-level reasoning context.
+
+## Visible gitwhy/ helper workspace
+
+Codex sometimes hides dot-prefixed directories like `.gitwhy/` from its file tree after a session reload, which can break the workflow if the agent can't see plan files.
+
+When you select Codex during `whyspec init`, WhySpec creates a visible `gitwhy/` directory in your project root alongside `.gitwhy/`. This visible folder contains symlinks to the same `changes/`, `archive/`, `debug/`, and `config.yaml` entries inside `.gitwhy/`, so Codex can always find the files regardless of how it handles dot-directories.
+
+<Note>
+You can edit plan files through either `gitwhy/` or `.gitwhy/` interchangeably — they point to the same underlying files.
+</Note>
+
+<Tip>
+If WhySpec was already initialized in your project but you later add Codex support, run `whyspec init` again. It detects the existing configuration and repairs missing skills and the visible `gitwhy/` helper automatically.
+</Tip>

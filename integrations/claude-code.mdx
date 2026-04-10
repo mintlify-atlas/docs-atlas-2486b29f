@@ -1,0 +1,85 @@
+---
+title: "WhySpec for Claude Code: slash command setup"
+description: "Install six WhySpec slash commands into Claude Code via whyspec init and use /whyspec:plan, execute, capture, show, search, and debug directly in your session."
+---
+
+WhySpec integrates with Claude Code through project slash commands. After running `whyspec init` and selecting Claude Code, six command files are written to `.claude/commands/`. Claude Code discovers them automatically and surfaces them in the slash command UI.
+
+## Setup
+
+<Steps>
+  <Step title="Run whyspec init">
+    In your project directory, run:
+
+    ```bash
+    whyspec init
+    ```
+
+    Select **Claude Code** in the interactive tool picker.
+  </Step>
+
+  <Step title="Verify the commands directory">
+    WhySpec writes six command files to your project:
+
+    ```
+    .claude/commands/
+    ├── whyspec:plan.md
+    ├── whyspec:execute.md
+    ├── whyspec:capture.md
+    ├── whyspec:show.md
+    ├── whyspec:search.md
+    └── whyspec:debug.md
+    ```
+  </Step>
+
+  <Step title="Start a Claude Code session">
+    Open Claude Code in your project directory. The `whyspec:*` commands are immediately available.
+
+    ```bash
+    claude
+    ```
+  </Step>
+</Steps>
+
+## Slash commands
+
+| Command | When to use |
+|---|---|
+| `/whyspec:plan <change-name>` | Planning a code change — creates intent, design, and tasks files |
+| `/whyspec:execute [change-name]` | Starting or continuing implementation from a plan |
+| `/whyspec:capture [change-name]` | After coding — resolves the Decision Bridge and saves reasoning |
+| `/whyspec:show [change-name]` | Reviewing the full story with the Decision Bridge delta |
+| `/whyspec:search <query>` | Looking up why something was built a certain way |
+| `/whyspec:debug <description>` | Investigating a bug using the scientific method |
+
+### Using the commands
+
+Type a slash in Claude Code to open the command picker, then select any `whyspec:*` command. You can also type the command directly:
+
+```
+/whyspec:plan add-jwt-auth
+```
+
+Claude Code reads the command file, follows the embedded workflow instructions, and calls the WhySpec CLI internally using `--json` to get structured responses it can parse.
+
+<Tip>
+Each command file includes a `description` and `argument-hint` in its frontmatter. Claude Code uses the `description` as the trigger condition for when to invoke the command automatically, and shows the `argument-hint` as gray suggestion text next to the command name in the slash command picker.
+</Tip>
+
+## What each command does
+
+**`/whyspec:plan`** — Creates a `.gitwhy/changes/<name>/` folder with three files: `intent.md` (why the change exists), `design.md` (technical approach and decisions to make), and `tasks.md` (verification criteria and implementation checklist). The "Decisions to Make" section in `design.md` is the before side of the Decision Bridge.
+
+**`/whyspec:execute`** — Reads `intent.md` and `design.md` for context, then works through `tasks.md` sequentially, marking each task complete and committing atomically.
+
+**`/whyspec:capture`** — After coding, creates a `ctx_<id>.md` file that maps each planned decision to the actual decision made, including rationale and surprises. This is the after side of the Decision Bridge.
+
+**`/whyspec:show`** — Displays the full change story: intent, design, tasks, and captured reasoning, with the Decision Bridge delta highlighting what was anticipated versus what actually happened.
+
+**`/whyspec:search`** — Searches all plan files and captured contexts across your project, returning results ranked by relevance with reasoning snippets.
+
+**`/whyspec:debug`** — Creates a debug session and guides Claude through the scientific method: symptoms, hypotheses, investigation, root cause, and fix. The Iron Law applies: no fix without root cause.
+
+<Note>
+All six commands call the WhySpec CLI with `--json` internally. The JSON responses include structured data — paths, templates, context, and linked commits — that Claude uses rather than guessing.
+</Note>

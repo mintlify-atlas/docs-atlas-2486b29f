@@ -1,0 +1,76 @@
+---
+title: "GitWhy cloud: scale reasoning across teams and repos"
+description: "GitWhy is the SaaS platform that aggregates WhySpec reasoning across every repo and team — no conversion needed, context files work out of the box."
+---
+
+WhySpec is the open-source reasoning layer you run locally. [GitWhy](https://gitwhy.dev) is the SaaS platform that aggregates that reasoning across repos, teams, and time — turning individual decision files into a searchable, team-wide knowledge graph. Because WhySpec writes context files in the GitWhy format from day one, there is nothing to migrate or convert when you're ready to scale.
+
+## Compatibility
+
+WhySpec context files (`ctx_<id>.md`) use the GitWhy format: bold-colon metadata headers and a `<context>` XML body, parsed directly by GitWhy's `parseContextHeader`. This means your local reasoning files work with `git why log` and GitWhy cloud out of the box.
+
+<Note>
+  No conversion step is needed. A file written by `whyspec capture` on your laptop is already a valid GitWhy context file.
+</Note>
+
+## Deployment modes
+
+Choose how your team shares reasoning based on how open you want your `.gitwhy/` folder to be.
+
+| Mode | Setup | Who sees the reasoning |
+|------|-------|------------------------|
+| **Solo** (default) | `.gitwhy/` is gitignored locally | Only you, on your machine |
+| **Team** (opt-in) | Remove the local ignore rule | Anyone with repo access, visible in PRs |
+| **Enterprise** | Keep `.gitwhy/` gitignored + push to GitWhy cloud | Controlled access via GitWhy dashboard and API |
+
+<Tip>
+  Start in Solo mode. When your team is ready to share decisions in pull requests, switch to Team mode by removing `.gitwhy/` from your `.gitignore`. Enterprise mode gives you the benefits of cloud search and PR automation without exposing reasoning files in your git history.
+</Tip>
+
+## WhySpec local vs GitWhy cloud
+
+| Feature | WhySpec (local) | GitWhy (cloud) |
+|---------|----------------|----------------|
+| Capture reasoning | Yes | Yes |
+| Search decisions | Local repo only | Across all repos |
+| Team visibility | Via git commits | Dashboard + API |
+| Reasoning analytics | — | Decision patterns, coverage |
+| PR integration | Manual | Automatic context in PRs |
+
+## Getting started with GitWhy cloud
+
+<Steps>
+  <Step title="Use WhySpec as normal">
+    Install WhySpec and run your usual plan → execute → capture loop. Your `ctx_<id>.md` files are already in the right format.
+
+    ```bash
+    npm install -g @gitwhy-cli/whyspec
+    whyspec init
+    whyspec plan my-feature
+    # ... implement ...
+    whyspec capture my-feature
+    ```
+  </Step>
+  <Step title="Install the GitWhy CLI">
+    The GitWhy CLI reads your local context files and syncs them to the cloud.
+
+    ```bash
+    npm install -g @gitwhy-cli/gitwhy
+    ```
+  </Step>
+  <Step title="Authenticate and push context">
+    Sign in to your GitWhy account and push your reasoning to the cloud.
+
+    ```bash
+    git why login
+    git why push
+    ```
+  </Step>
+  <Step title="Browse decisions in the dashboard">
+    Open [gitwhy.dev](https://gitwhy.dev) to search decisions across repos, view reasoning analytics, and configure automatic PR context injection.
+  </Step>
+</Steps>
+
+<Note>
+  WhySpec is MIT-licensed and fully functional without a GitWhy account. GitWhy cloud is an optional layer for teams that want cross-repo search, dashboards, and PR automation.
+</Note>

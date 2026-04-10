@@ -1,0 +1,139 @@
+---
+title: "Plan, execute, and capture reasoning with WhySpec"
+description: "Learn the core WhySpec loop — plan to surface decisions, execute with full context, and capture how reality diverged from the plan."
+---
+
+The Plan → Execute → Capture loop is the foundation of WhySpec. Order matters: planning forces you to name the decisions your AI agent will face before it makes them implicitly. Executing with that context keeps the agent focused on what was agreed. Capturing after records how reality diverged from the plan — and that delta, the Decision Bridge, is the most valuable artifact WhySpec produces.
+
+## The core loop
+
+<Steps>
+  <Step title="Plan — surface decisions before coding">
+    Run `whyspec plan <name>` to create a change folder with three template files. WhySpec slugifies the name and writes it to `.gitwhy/changes/<name>/`.
+
+    ```bash
+    whyspec plan add-jwt-auth
+    ```
+
+    ```text
+    Created .gitwhy/changes/add-jwt-auth/
+      ✓ intent.md  — why this change exists
+      ✓ design.md  — approach + decisions to make
+      ✓ tasks.md   — verification-first checklist
+      Decision Bridge: 3 open questions to resolve.
+    ```
+
+    From an AI agent, use the slash command instead:
+
+    ```text
+    /whyspec:plan add-jwt-auth
+    ```
+
+    In `--json` mode the agent receives the template contents, your project context, and any configured rules — without writing files to disk first.
+
+    ```bash
+    whyspec plan add-jwt-auth --json
+    ```
+  </Step>
+
+  <Step title="Execute — code with full context">
+    Before writing any code, load the plan as context. `whyspec execute` reads `intent.md`, `design.md`, and `tasks.md` and returns them together with current task progress.
+
+    ```bash
+    whyspec execute add-jwt-auth
+    ```
+
+    ```text
+    Executing: add-jwt-auth
+      ○ 1. Set up JWT middleware
+      ○ 2. Add /auth/login endpoint
+      ○ 3. Add /auth/refresh endpoint
+      0/3 tasks complete
+    ```
+
+    Or from your agent:
+
+    ```text
+    /whyspec:execute add-jwt-auth
+    ```
+
+    The agent parses task progress from `tasks.md` and surfaces only the pending items so it knows exactly where to pick up.
+  </Step>
+
+  <Step title="Capture — record what actually happened">
+    After implementation, capture the reasoning. WhySpec auto-detects commits and changed files since the change folder was created, then writes a `ctx_<id>.md` file with a structured XML context block.
+
+    ```bash
+    whyspec capture add-jwt-auth
+    ```
+
+    ```text
+    Decision Bridge resolved:
+      ✓ Token storage: httpOnly cookie
+      ✓ Hashing: bcrypt
+
+    Saved to ctx_a1b2c3d4.md
+      change: add-jwt-auth  branch: main  commits: a1b2c3d, f4e5d6c
+    ```
+
+    Or from your agent:
+
+    ```text
+    /whyspec:capture add-jwt-auth
+    ```
+
+    In `--json` mode the agent receives the XML template pre-filled with commits, changed files, and the open decisions extracted from `design.md` — ready to fill in decisions made and surprises.
+
+    ```bash
+    whyspec capture add-jwt-auth --json
+    ```
+  </Step>
+</Steps>
+
+## Decision Bridge example
+
+The Decision Bridge is the delta between what you planned and what actually happened. `design.md` records questions to answer; `ctx_<id>.md` records how they were answered.
+
+<Tabs>
+  <Tab title="Before (plan)">
+    ```markdown
+    ## Decisions to Make
+
+    - [ ] Token storage: cookie vs localStorage?
+    - [ ] Hashing: bcrypt vs argon2?
+    ```
+  </Tab>
+  <Tab title="After (capture)">
+    ```markdown
+    ## Decisions Made
+
+    - [x] Token storage: httpOnly cookie
+          -- XSS protection outweighs CSRF complexity
+    - [x] Hashing: bcrypt
+          -- Better library support in Node.js ecosystem
+
+    SURPRISE: Added 2FA (not in plan)
+          -- Security review required it
+    ```
+  </Tab>
+</Tabs>
+
+The surprise entry is the most important part. It records something that wasn't anticipated in the plan — the kind of information that disappears from the codebase the moment the chat session ends.
+
+## What gets created
+
+Each step writes to `.gitwhy/changes/<name>/`:
+
+| Step | File | Purpose |
+|------|------|---------|
+| `plan` | `intent.md` | Why this change exists |
+| `plan` | `design.md` | Approach and open decisions |
+| `plan` | `tasks.md` | Verification-first checklist |
+| `plan` | `.started` | Timestamp anchor for commit scoping |
+| `capture` | `ctx_<id>.md` | Decisions made, surprises, trade-offs |
+
+The `ctx_<id>.md` filename uses a unique 8-character alphanumeric ID (for example, `ctx_a1b2c3d4`). This ID is compatible with the [GitWhy](/gitwhy-integration) SaaS format for cross-repo reasoning aggregation.
+
+<Tip>
+  In AI-assisted development, the human contribution isn't the syntax — it's the judgment. The Plan → Execute → Capture loop structures that judgment so it survives beyond the chat session that created it.
+</Tip>

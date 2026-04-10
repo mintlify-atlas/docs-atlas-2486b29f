@@ -1,0 +1,92 @@
+---
+title: "whyspec plan — create a spec-driven change plan"
+description: "CLI reference for whyspec plan. Creates .gitwhy/changes/<name>/ with intent.md, design.md, and tasks.md templates before any code is written."
+---
+
+`whyspec plan` is the first command in the core workflow. It creates a dedicated change folder containing three structured markdown templates — intent, design, and tasks — that anchor all subsequent reasoning for a feature, fix, or refactor. Running `plan` before writing code ensures that intent is declared, design decisions are surfaced, and verification criteria are set before implementation begins.
+
+## Synopsis
+
+```bash
+whyspec plan [name]
+```
+
+## Description
+
+When you run `whyspec plan`, the CLI:
+
+1. Slugifies the provided name (e.g., `"add JWT auth"` → `add-jwt-auth`).
+2. Creates the directory `.gitwhy/changes/<slug>/`.
+3. Writes a `.started` timestamp anchor (used by `capture` to scope commits).
+4. Creates three template files inside the directory:
+   - `intent.md` — why this change exists, the problem being solved.
+   - `design.md` — the approach, alternatives considered, and **Decisions to Make** (the Decision Bridge).
+   - `tasks.md` — a verification-first task checklist.
+
+If a change with the same slug already exists, the command throws an error rather than overwriting the existing plan.
+
+## Arguments
+
+<ParamField path="name" type="string">
+  Name of the change, for example `add-jwt-auth` or `"fix login redirect"`. The value is slugified before use. Optional — if omitted, the CLI may prompt interactively.
+</ParamField>
+
+## Options
+
+<ParamField path="--json" type="boolean">
+  Output a structured JSON object instead of terminal output. In JSON mode the directory and `.started` file are still created, but the three template files are returned in the JSON payload rather than written to disk — allowing an AI agent to fill them in directly.
+</ParamField>
+
+## JSON output
+
+With `--json`, the command prints a `PlanJsonOutput` object:
+
+```bash
+whyspec plan "add-jwt-auth" --json
+```
+
+```json
+{
+  "path": ".gitwhy/changes/add-jwt-auth",
+  "templates": {
+    "intent": "# Intent: add-jwt-auth\n\n...",
+    "design": "# Design: add-jwt-auth\n\n...",
+    "tasks": "# Tasks: add-jwt-auth\n\n..."
+  },
+  "context": "",
+  "rules": ""
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `path` | `string` | Relative path to the change folder created on disk. |
+| `templates.intent` | `string` | Raw content of the intent template. |
+| `templates.design` | `string` | Raw content of the design template, including Decision Bridge prompts. |
+| `templates.tasks` | `string` | Raw content of the tasks template. |
+| `context` | `string` | Project-level context string from `.gitwhy/config.yaml`, if set. |
+| `rules` | `string` | Project-level rules string from `.gitwhy/config.yaml`, if set. |
+
+## Terminal output
+
+```bash
+$ whyspec plan add-jwt-auth
+
+  Created .gitwhy/changes/add-jwt-auth/
+     ✓ intent.md  — why this change exists
+     ✓ design.md  — approach + decisions to make
+     ✓ tasks.md   — verification-first checklist
+     Decision Bridge: 4 open questions to resolve.
+```
+
+## Duplicate detection
+
+If the change slug already exists at `.gitwhy/changes/<slug>/`, `whyspec plan` exits with an error:
+
+```
+Error: Change "add-jwt-auth" already exists at .gitwhy/changes/add-jwt-auth
+```
+
+<Tip>
+  Use `whyspec list` to see all active changes before creating a new one.
+</Tip>

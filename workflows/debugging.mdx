@@ -1,0 +1,136 @@
+---
+title: "Debug with the scientific method using WhySpec"
+description: "Structure debugging sessions as formal investigations — observation, hypothesis, experiment, result — and capture reasoning before you fix the bug."
+---
+
+Unstructured debugging leaves no trace. You find the bug, fix it, and move on — but the investigation that led you there disappears. WhySpec's debug workflow applies the scientific method to software bugs: you form hypotheses before you test them, record what you expected to find, and document root cause before touching a line of code.
+
+## The debug workflow
+
+<Steps>
+  <Step title="Create a debug session">
+    Run `whyspec debug` with a description of the bug. WhySpec slugifies the description, creates a change folder, and writes a structured `debug.md` template.
+
+    ```bash
+    whyspec debug "login broken after session timeout"
+    ```
+
+    ```text
+    Created .gitwhy/changes/login-broken-after-session-timeout/
+      ✓ debug.md — scientific investigation template
+
+    Related past contexts:
+      ● add-jwt-auth/ctx_a1b2c3d4 — JWT authentication implementation
+      ○ add-rate-limiting/ctx_f3e4d5c6 — Rate limiting middleware
+
+    Next steps:
+      1. Fill in Symptoms (expected vs actual)
+      2. Form 3+ Hypotheses with disproof criteria
+      3. Investigate each hypothesis with evidence
+      4. Verify Root Cause before fixing (Iron Law)
+      5. Run whyspec capture to save reasoning
+    ```
+
+    From an AI agent:
+
+    ```text
+    /whyspec:debug login-broken-after-session-timeout
+    ```
+
+    WhySpec automatically searches your past contexts for related reasoning and appends relevant results to `debug.md` — so you start with the history of decisions that may have caused the bug.
+  </Step>
+
+  <Step title="Fill in symptoms">
+    Open `debug.md` and record the observation: what you expected to happen and what actually happened. Be precise — vague symptoms produce vague hypotheses.
+
+    ```markdown
+    ## Symptoms
+
+    **Expected:** User remains logged in for 24 hours per the JWT expiry config.
+    **Actual:** Session expires after ~15 minutes on staging. Prod unaffected.
+    **Scope:** Staging only. Reproducible 100% of the time after idle.
+    ```
+  </Step>
+
+  <Step title="Form hypotheses">
+    Write at least three hypotheses before investigating any of them. For each hypothesis, record how you would disprove it — not just how you would confirm it.
+
+    ```markdown
+    ## Hypotheses
+
+    - [ ] Clock skew between app server and Redis on staging
+          Disproof: NTP sync shows < 1s delta between hosts
+    - [ ] TOKEN_EXPIRY env var set differently on staging
+          Disproof: env dump shows same value as prod
+    - [ ] Refresh token logic not deployed to staging
+          Disproof: git log shows same commit hash on both envs
+    ```
+  </Step>
+
+  <Step title="Record experiments and result">
+    Test each hypothesis and record evidence. Once you find the root cause, record it explicitly before making any code changes.
+
+    ```markdown
+    ## Result
+
+    **Root cause:** TOKEN_EXPIRY on staging was set to `15m` (minutes),
+    not `15h`. The env var format changed in v2.3 and staging was not updated.
+
+    **Fix:** Update staging env to `TOKEN_EXPIRY=15h`. Add validation
+    in config loader to reject ambiguous duration strings.
+    ```
+  </Step>
+
+  <Step title="Capture reasoning">
+    After the fix, capture the full debug session as a context file.
+
+    ```bash
+    whyspec capture login-broken-after-session-timeout
+    ```
+
+    This writes `ctx_<id>.md` alongside `debug.md` so the investigation is permanently attached to the change.
+  </Step>
+</Steps>
+
+## What gets created in `.gitwhy/`
+
+```text
+.gitwhy/
+└── changes/
+    └── login-broken-after-session-timeout/
+        ├── .started               # Timestamp anchor
+        ├── debug.md               # Scientific investigation template
+        └── ctx_a1b2c3d4.md        # Captured reasoning (after capture)
+```
+
+The `debug.md` template has four top-level sections — Symptoms, Hypotheses, Experiments, and Result — matching the four phases of the scientific method. The Related Contexts section is appended automatically if WhySpec finds past reasoning relevant to the bug description.
+
+## JSON output for agent consumption
+
+In `--json` mode, `whyspec debug` returns the path, the full template, and related contexts as structured data your agent can parse:
+
+```bash
+whyspec debug "login broken" --json
+```
+
+```json
+{
+  "path": ".gitwhy/changes/login-broken",
+  "template": "# Debug: login broken\n\n## Symptoms\n...",
+  "related_contexts": [
+    {
+      "change_name": "add-jwt-auth",
+      "id": "ctx_a1b2c3d4",
+      "score": 120,
+      "title": "JWT authentication implementation",
+      "snippet": "Token storage: httpOnly cookie — XSS protection..."
+    }
+  ]
+}
+```
+
+Results are scored by relevance. Scores above 100 indicate strong keyword overlap; scores above 30 indicate partial relevance.
+
+<Tip>
+  Use the debug workflow for production incidents, not just local bugs. A structured debug session with a captured result gives you a searchable post-mortem — findable later with `whyspec search`.
+</Tip>

@@ -1,0 +1,93 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "WhySpec",
+  "projectDescription": "A spec-driven context engineering framework that captures the reasoning behind AI-assisted code changes — preserving decisions, trade-offs, and surprises across the plan → execute → capture lifecycle.",
+  "theme": "luma",
+  "primaryColor": "#6366F1",
+  "lightColor": "#EEF2FF",
+  "darkColor": "#1E1B4B",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "concepts"
+            ]
+          },
+          {
+            "group": "Using WhySpec",
+            "pages": [
+              "workflows/plan-execute-capture",
+              "workflows/debugging",
+              "workflows/reviewing-decisions",
+              "workflows/team-collaboration"
+            ]
+          },
+          {
+            "group": "Agent Integrations",
+            "pages": [
+              "integrations/overview",
+              "integrations/claude-code",
+              "integrations/cursor",
+              "integrations/codex",
+              "integrations/other-agents"
+            ]
+          },
+          {
+            "group": "CLI Reference",
+            "pages": [
+              "cli/overview",
+              "cli/plan",
+              "cli/execute",
+              "cli/capture",
+              "cli/show",
+              "cli/search",
+              "cli/debug",
+              "cli/list-status",
+              "cli/template"
+            ]
+          },
+          {
+            "group": "Platform",
+            "pages": [
+              "gitwhy-integration",
+              "contributing"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Decision Bridge: tracks how reasoning evolves from plan to outcome, surfacing surprises and trade-offs",
+    "Spec-driven workflow: plan → execute → capture loop teaches AI agents to think before they code",
+    "Cross-agent support: Claude Code, Cursor, Codex, Copilot, Windsurf, Cline, Amazon Q, RooCode",
+    "CLI-as-oracle: every command supports --json for structured agent consumption",
+    "Context IDs: each captured reasoning file gets a unique ctx_<id> compatible with GitWhy SaaS",
+    "Local-first: reasoning lives in .gitwhy/ and stays private by default, with opt-in team sharing"
+  ],
+  "publicApiSurface": [
+    "whyspec init",
+    "whyspec plan <name>",
+    "whyspec execute <name>",
+    "whyspec capture <name>",
+    "whyspec show <name>",
+    "whyspec search <query>",
+    "whyspec debug <name>",
+    "whyspec list",
+    "whyspec status <name>",
+    "whyspec template <type>",
+    "--json flag (all commands)",
+    "/whyspec:plan (Claude Code slash command)",
+    "/whyspec:execute (Claude Code slash command)",
+    "/whyspec:capture (Claude Code slash command)",
+    "/whyspec:show (Claude Code slash command)",
+    "/whyspec:search (Claude Code slash command)",
+    "/whyspec:debug (Claude Code slash command)"
+  ]
+}

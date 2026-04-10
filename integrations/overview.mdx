@@ -1,0 +1,48 @@
+---
+title: "WhySpec agent integrations overview"
+description: "WhySpec works with every major AI coding agent. Run whyspec init to select your tools and generate the right config for each one automatically."
+---
+
+WhySpec supports all major AI coding agents out of the box. Run `whyspec init` in your project directory, select your tools from the interactive picker, and WhySpec generates the correct configuration for each agent — slash commands for Claude Code and Cursor, native skills for Codex CLI, and `AGENTS.md` project instructions for everything else.
+
+<CardGroup cols={2}>
+  <Card title="Claude Code" icon="terminal" href="/integrations/claude-code">
+    Six slash commands installed to `.claude/commands/`. Use `/whyspec:plan`, `/whyspec:execute`, and more directly inside Claude Code.
+  </Card>
+  <Card title="Cursor" icon="mouse-pointer" href="/integrations/cursor">
+    Three slash commands installed to `.cursor/commands/`. Use `/whyspec-plan`, `/whyspec-execute`, and `/whyspec-capture` inside Cursor.
+  </Card>
+  <Card title="Codex CLI" icon="code" href="/integrations/codex">
+    Six native skills installed to `~/.codex/skills/`. Invoke with `$whyspec-plan`, `$whyspec-execute`, and more after restarting Codex.
+  </Card>
+  <Card title="Copilot, Windsurf, and more" icon="robot" href="/integrations/other-agents">
+    Agents that read `AGENTS.md` get WhySpec instructions appended to their project-level context automatically.
+  </Card>
+</CardGroup>
+
+## Supported agents
+
+| Agent | Integration type | Generated path |
+|---|---|---|
+| Claude Code | Project slash commands | `.claude/commands/whyspec:*.md` |
+| Cursor | Slash commands | `.cursor/commands/whyspec-*.md` |
+| Codex CLI | Native skills + project instructions | `~/.codex/skills/whyspec-*` + `AGENTS.md` |
+| GitHub Copilot | Project instructions | `AGENTS.md` |
+| Windsurf | Project instructions | `AGENTS.md` |
+| Cline | Project instructions | `AGENTS.md` |
+| Amazon Q | Project instructions | `AGENTS.md` |
+| RooCode | Project instructions | `AGENTS.md` |
+
+## How integration works
+
+When you run `whyspec init`, the CLI prompts you to select one or more agents from an interactive picker. For each agent you select, WhySpec generates the appropriate config files:
+
+- **Claude Code** and **Cursor** get slash command files that the agent discovers automatically from `.claude/commands/` and `.cursor/commands/`.
+- **Codex CLI** gets native skill directories installed into `~/.codex/skills/`, plus an `AGENTS.md` file for repo-level context.
+- **AGENTS.md-based tools** get a single `AGENTS.md` file written to the project root with complete CLI-as-oracle instructions.
+
+Every generated file teaches the agent the same core workflow: call `whyspec plan`, `whyspec execute`, and `whyspec capture` — using `--json` so the agent can parse structured responses.
+
+<Note>
+Tools like GitHub Copilot, Windsurf, Cline, Amazon Q, and RooCode all read `AGENTS.md` from the project root. WhySpec appends its instructions to this file rather than replacing it, so any existing project instructions are preserved.
+</Note>

@@ -1,0 +1,78 @@
+---
+title: "Team and solo workflows for reasoning capture"
+description: "WhySpec keeps reasoning local by default. Learn how to opt into team sharing via Git, or use GitWhy cloud for enterprise-scale reasoning across repos."
+---
+
+WhySpec is private by default. Your `.gitwhy/` folder stays on your machine and out of your git history — so you can capture reasoning freely without worrying about cluttering shared branches or exposing in-progress thinking. When you're ready to share, you choose how.
+
+## Three modes
+
+| Mode | How `.gitwhy/` is stored | Who can see it | How to enable |
+|------|--------------------------|---------------|---------------|
+| **Solo** (default) | Local only, excluded from Git | You only | Already active |
+| **Team** (opt-in) | Committed to the repository | Anyone with repo access | Remove the ignore rule |
+| **Enterprise** | Local + synced to GitWhy cloud | Configured team members | [GitWhy integration](/gitwhy-integration) |
+
+## Solo mode (default)
+
+When you run `whyspec init`, WhySpec adds `.gitwhy/` to your project's `.gitignore`. This keeps the folder out of your commits and off remote branches.
+
+```text
+# .gitignore (added by whyspec init)
+.gitwhy/
+```
+
+<Note>
+  WhySpec writes to `.gitignore` so the exclusion is visible to all agents that scan the project. Reasoning stays visible in your local file tree (and in most agent file trees) while remaining private from your git history.
+</Note>
+
+## Team mode (opt-in)
+
+To share reasoning with your team, remove the `.gitwhy/` line from your `.gitignore` so the folder is tracked by git.
+
+<Steps>
+  <Step title="Remove the gitignore rule">
+    Open `.gitignore` and delete (or comment out) the `.gitwhy/` line:
+
+    ```text
+    # .gitignore — remove this line to enable team mode:
+    # .gitwhy/
+    ```
+  </Step>
+
+  <Step title="Add .gitwhy/ to .gitignore selectively (optional)">
+    If you want to share captured contexts (`ctx_*.md`) but keep debug sessions and `.started` anchors private, add patterns inside `.gitwhy/` itself:
+
+    ```text
+    # .gitwhy/.gitignore
+    changes/*/debug.md
+    changes/*/.started
+    ```
+  </Step>
+
+  <Step title="Commit and push">
+    Once the ignore rule is removed, `git add .gitwhy/` stages your reasoning for commit like any other directory.
+
+    ```bash
+    git add .gitwhy/
+    git commit -m "Add WhySpec reasoning for add-jwt-auth"
+    git push
+    ```
+
+    Reviewers can now see `intent.md`, `design.md`, and `ctx_*.md` alongside the code changes — not just what changed, but why.
+  </Step>
+</Steps>
+
+<Tip>
+  In team mode, include `.gitwhy/` context files in pull requests. Reviewers can run `whyspec show <name>` to see the Decision Bridge delta before reviewing the diff — it makes review conversations more precise because the decisions are already documented.
+</Tip>
+
+## Enterprise mode
+
+For organizations that want reasoning aggregated across repos and teams without committing it to git history, [GitWhy](/gitwhy-integration) provides a cloud sync layer. `.gitwhy/` stays locally excluded, but contexts are pushed to the GitWhy platform where they become searchable across your entire engineering organization.
+
+<Warning>
+  GitWhy cloud is a separate service from the WhySpec CLI. The CLI is open-source and works fully offline in solo and team modes. Enterprise mode requires a GitWhy account.
+</Warning>
+
+See the [GitWhy integration guide](/gitwhy-integration) for setup instructions.

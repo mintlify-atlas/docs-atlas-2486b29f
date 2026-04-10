@@ -1,0 +1,122 @@
+---
+title: "whyspec show — view a change with Decision Bridge delta"
+description: "CLI reference for whyspec show. Displays intent, design, tasks, and context files for a change, plus a computed Decision Bridge delta."
+---
+
+`whyspec show` displays the complete story of a change in one view. It reads all of the planning artifacts and context files for a change, then computes the **Decision Bridge delta**: a side-by-side comparison of the decisions that were planned in `design.md` against the decisions that were actually recorded in `ctx_<id>.md` files after implementation. Unplanned decisions that appear in context files are surfaced as surprises.
+
+## Synopsis
+
+```bash
+whyspec show <name>
+```
+
+## Description
+
+When you run `whyspec show`, the CLI:
+
+1. Reads `intent.md`, `design.md`, and `tasks.md` from `.gitwhy/changes/<name>/`.
+2. Reads all `ctx_*.md` files in the change folder.
+3. Extracts **Decisions to Make** items from `design.md` and `intent.md` (the planned side of the Decision Bridge).
+4. Extracts **Decisions Made** entries from the `<decisions>` XML tag inside each `ctx_<id>.md` file (the resolved side).
+5. Computes surprises: decisions recorded in context files that share no significant word overlap with any planned decision.
+6. Displays all sections formatted with section headers, task progress percentage, and a color-coded Decision Bridge summary.
+
+## Arguments
+
+<ParamField path="name" type="string" required>
+  Name of the change to display, for example `add-jwt-auth`. This argument is required.
+</ParamField>
+
+## Options
+
+<ParamField path="--json" type="boolean">
+  Output a structured JSON object instead of formatted terminal output. Returns all file contents, all context objects, the surprises list, and the full Decision Bridge delta.
+</ParamField>
+
+## JSON output
+
+With `--json`, the command prints a `ShowJsonOutput` object:
+
+```bash
+whyspec show "add-jwt-auth" --json
+```
+
+```json
+{
+  "change_name": "add-jwt-auth",
+  "intent": "# Intent: add-jwt-auth\n\n...",
+  "design": "# Design: add-jwt-auth\n\n...",
+  "tasks": "# Tasks: add-jwt-auth\n\n...",
+  "context": "# add-jwt-auth\n\n**Context ID:** ctx_a1b2c3d4\n...",
+  "contexts": [
+    {
+      "id": "ctx_a1b2c3d4",
+      "content": "# add-jwt-auth\n\n**Context ID:** ctx_a1b2c3d4\n..."
+    }
+  ],
+  "surprises": [
+    "Added rate limiting on the token endpoint"
+  ],
+  "decision_bridge_delta": {
+    "planned": [
+      "Use RS256 over HS256 for JWT signing",
+      "Store refresh tokens in httpOnly cookies"
+    ],
+    "decided": [
+      "Use RS256 over HS256 for JWT signing",
+      "Store refresh tokens in httpOnly cookies",
+      "Added rate limiting on the token endpoint"
+    ],
+    "surprises": [
+      "Added rate limiting on the token endpoint"
+    ]
+  }
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `change_name` | `string` | The resolved change name. |
+| `intent` | `string` | Full content of `intent.md`. |
+| `design` | `string` | Full content of `design.md`. |
+| `tasks` | `string` | Full content of `tasks.md`. |
+| `context` | `string` | Content of the first `ctx_*.md` file, or empty string. |
+| `contexts` | `array` | All context files as `{ id, content }` objects, sorted by filename. |
+| `surprises` | `string[]` | Decisions recorded in context files that were not anticipated in the plan. |
+| `decision_bridge_delta.planned` | `string[]` | Decisions to Make extracted from `design.md` and `intent.md`. |
+| `decision_bridge_delta.decided` | `string[]` | Decisions Made extracted from all `ctx_<id>.md` files. |
+| `decision_bridge_delta.surprises` | `string[]` | Same as `surprises`. |
+
+## Terminal output
+
+```bash
+$ whyspec show add-jwt-auth
+
+Change: add-jwt-auth
+
+── Intent ──────────────────────────────────────
+# Intent: add-jwt-auth
+...
+
+── Design ──────────────────────────────────────
+# Design: add-jwt-auth
+...
+
+── Tasks ───────────────────────────────────────
+Progress: 100% (3/3)
+...
+
+── Contexts ────────────────────────────────────
+--- ctx_a1b2c3d4 ---
+...
+
+── Decision Bridge ─────────────────────────────
+  ✓ Use RS256 over HS256 for JWT signing
+  ✓ Store refresh tokens in httpOnly cookies
+  ⚠ SURPRISE: Added rate limiting on the token endpoint
+```
+
+<Note>
+  Surprise detection uses fuzzy word matching. A decision is flagged as a surprise when no planned decision shares a significant keyword (longer than 3 characters) with the recorded decision.
+</Note>

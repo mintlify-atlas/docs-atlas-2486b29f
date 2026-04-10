@@ -1,0 +1,104 @@
+---
+title: "whyspec CLI: all commands and global --json flag"
+description: "Complete reference for all whyspec commands — plan, execute, capture, show, search, debug, list, status, and template — plus the global --json flag."
+---
+
+The `whyspec` CLI is the terminal interface for the reasoning layer. Every command maps to a distinct stage of the spec-driven workflow: declaring intent before coding, loading full context while coding, and recording decisions after coding. All commands are designed to work both as interactive tools for developers and as oracle calls for AI coding agents.
+
+## Commands
+
+| Command | Description |
+|---|---|
+| `whyspec init` | Initialize WhySpec in the current project |
+| `whyspec plan [name]` | Create a change folder with intent, design, and task templates |
+| `whyspec execute [name]` | Get execution context from a plan (intent + design + tasks) |
+| `whyspec capture [name]` | Capture reasoning after implementation (creates `ctx_<id>.md`) |
+| `whyspec show <name>` | Display the full story of a change with Decision Bridge delta |
+| `whyspec search <query>` | Search past decisions and reasoning across all changes |
+| `whyspec debug [name]` | Create a structured debug session (scientific method) |
+| `whyspec list` | List all active changes with status |
+| `whyspec status <name>` | Get detailed status for a change |
+| `whyspec template <type>` | Get a raw file template |
+
+## Global flag: --json
+
+Every command accepts a top-level `--json` flag that switches output from human-readable terminal formatting to a structured JSON object printed to stdout.
+
+```bash
+whyspec plan "add-jwt-auth" --json
+whyspec show "add-jwt-auth" --json
+whyspec list --json
+```
+
+This is the **CLI-as-oracle** pattern. An AI coding agent calls a `whyspec` command with `--json`, parses the output, and uses the structured data to inform its own decisions — reading intent, checking task progress, loading Decision Bridge context, or finding related past reasoning.
+
+<Note>
+  The `--json` flag is a global option, not a subcommand option. Pass it after the subcommand name or at the end of the full command.
+</Note>
+
+## whyspec --help
+
+```bash
+Usage: whyspec [options] [command]
+
+The reasoning layer for AI-assisted development — capture WHY code was built the way it was
+
+Options:
+  -V, --version   output the version number
+  --json          Output structured JSON for agent consumption
+  -h, --help      display help for command
+
+Commands:
+  init            Initialize WhySpec in the current project
+  plan [name]     Create a change folder with intent, design, and task templates
+  execute [name]  Get execution context from a plan (intent + design + tasks)
+  capture [name]  Capture reasoning after implementation (creates ctx_<id>.md)
+  show <name>     Display the full story of a change with Decision Bridge delta
+  search <query>  Search past decisions and reasoning across all changes
+  debug [name]    Create a structured debug session (scientific method)
+  list            List all active changes with status
+  status <name>   Get detailed status for a change
+  template <type> Get a raw file template (intent, design, tasks, context, debug)
+```
+
+## Core workflow
+
+```bash
+# 1. Plan: declare intent and surface decisions before coding
+whyspec plan "add-jwt-auth"
+
+# 2. Execute: implement with full context loaded
+whyspec execute "add-jwt-auth"
+
+# 3. Capture: record the reasoning and resolve decisions after coding
+whyspec capture "add-jwt-auth"
+```
+
+## Command pages
+
+<CardGroup cols={2}>
+  <Card title="plan" icon="pencil" href="/cli/plan">
+    Create a change folder with intent, design, and task templates.
+  </Card>
+  <Card title="execute" icon="play" href="/cli/execute">
+    Load full plan context before implementing.
+  </Card>
+  <Card title="capture" icon="bookmark" href="/cli/capture">
+    Save reasoning and resolve the Decision Bridge after implementation.
+  </Card>
+  <Card title="show" icon="eye" href="/cli/show">
+    View the full story of a change with Decision Bridge delta.
+  </Card>
+  <Card title="search" icon="magnifying-glass" href="/cli/search">
+    Find past decisions and reasoning across all changes.
+  </Card>
+  <Card title="debug" icon="bug" href="/cli/debug">
+    Create a structured debug session using the scientific method.
+  </Card>
+  <Card title="list and status" icon="list" href="/cli/list-status">
+    Inspect all active changes and their progress.
+  </Card>
+  <Card title="template" icon="file" href="/cli/template">
+    Print raw markdown templates to stdout.
+  </Card>
+</CardGroup>

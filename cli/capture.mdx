@@ -1,0 +1,102 @@
+---
+title: "whyspec capture — save reasoning after implementation"
+description: "CLI reference for whyspec capture. Creates a ctx_<id>.md file recording decisions made, surprises, and trade-offs to close the Decision Bridge."
+---
+
+`whyspec capture` is the third and final step in the core workflow. After implementation, it creates a `ctx_<id>.md` context file inside the change folder, pre-populated with a structured XML template for recording decisions made, surprises encountered, and trade-offs accepted. It also auto-detects which commits and files were touched during the change by comparing timestamps against the `.started` anchor written by `whyspec plan`.
+
+## Synopsis
+
+```bash
+whyspec capture [name]
+```
+
+## Description
+
+When you run `whyspec capture`, the CLI:
+
+1. Resolves the target change by name (or selects the most recent active change if omitted).
+2. Reads `design.md` and `intent.md` to extract the **Decisions to Make** list (the Decision Bridge).
+3. Auto-detects commits since the `.started` timestamp using `git log`.
+4. Auto-detects files changed since the `.started` timestamp using `git diff`.
+5. Generates a unique context ID in the format `ctx_` + 8 alphanumeric characters (e.g., `ctx_a1b2c3d4`).
+6. Writes a `ctx_<id>.md` file inside `.gitwhy/changes/<name>/` with a metadata header and an XML context template ready to be filled in.
+
+The written file becomes the Decision Bridge resolution record — the "Decisions Made" side of the delta that `whyspec show` compares against the original "Decisions to Make".
+
+## Arguments
+
+<ParamField path="name" type="string">
+  Name of the change to capture, for example `add-jwt-auth`. Optional — if omitted, the CLI resolves the most recently created active change.
+</ParamField>
+
+## Options
+
+<ParamField path="--json" type="boolean">
+  Output a structured JSON object instead of terminal output. In JSON mode the `ctx_<id>.md` file is still written to disk, and the JSON payload includes the template content, detected commits, changed files, and the Decision Bridge data.
+</ParamField>
+
+## Context ID format
+
+Every context file is assigned a unique identifier:
+
+```
+ctx_a1b2c3d4
+```
+
+The format is the literal prefix `ctx_` followed by exactly 8 alphanumeric characters. The corresponding file is named `ctx_a1b2c3d4.md` and lives at `.gitwhy/changes/<name>/ctx_a1b2c3d4.md`.
+
+## Decision Bridge resolution
+
+After capture, the terminal output lists all Decision Bridge items extracted from `design.md` and `intent.md` that are now resolved:
+
+```bash
+$ whyspec capture add-jwt-auth
+
+  Decision Bridge resolved:
+     ✓ Use RS256 over HS256 for JWT signing
+     ✓ Store refresh tokens in httpOnly cookies
+     ✓ Token expiry set to 15 minutes
+
+  Saved to ctx_a1b2c3d4.md
+     change: add-jwt-auth  branch: main  commits: a1b2c3d, e4f5a6b
+```
+
+## JSON output
+
+With `--json`, the command prints a `CaptureJsonOutput` object:
+
+```bash
+whyspec capture "add-jwt-auth" --json
+```
+
+```json
+{
+  "template": "<context>\n  <reasoning>\n    <decisions>\n    </decisions>\n  </reasoning>\n</context>",
+  "commits": ["a1b2c3d4e5f6...", "e4f5a6b7c8d9..."],
+  "files_changed": ["src/middleware/jwt.ts", "src/routes/auth.ts"],
+  "decisions_to_make": [
+    "Use RS256 over HS256 for JWT signing",
+    "Store refresh tokens in httpOnly cookies"
+  ],
+  "change_name": "add-jwt-auth",
+  "change_path": ".gitwhy/changes/add-jwt-auth",
+  "context_id": "ctx_a1b2c3d4",
+  "file_path": ".gitwhy/changes/add-jwt-auth/ctx_a1b2c3d4.md"
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `template` | `string` | The raw XML context template written into the file. |
+| `commits` | `string[]` | Full commit SHAs detected since the `.started` anchor. |
+| `files_changed` | `string[]` | Files changed across those commits. |
+| `decisions_to_make` | `string[]` | Decision Bridge items extracted from `design.md` and `intent.md`. |
+| `change_name` | `string` | The resolved change name. |
+| `change_path` | `string` | Relative path to the change folder. |
+| `context_id` | `string` | The generated context ID, e.g. `ctx_a1b2c3d4`. |
+| `file_path` | `string` | Relative path to the written `ctx_<id>.md` file. |
+
+<Tip>
+  Fill in the `<decisions>` section of the written `ctx_<id>.md` file with the actual choices you made. These entries are what `whyspec show` uses to compute the Decision Bridge delta.
+</Tip>

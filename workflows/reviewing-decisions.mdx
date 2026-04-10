@@ -1,0 +1,161 @@
+---
+title: "Search and review past decisions in WhySpec"
+description: "Use whyspec search and whyspec show to find past reasoning, understand why decisions were made, and surface the Decision Bridge delta for any change."
+---
+
+Code tells you what was built. WhySpec tells you why. The `search` and `show` commands let you retrieve past reasoning — so you can understand a decision made six months ago, trace the origin of a design choice during a code review, or find out whether a regression was anticipated.
+
+## Searching past reasoning
+
+`whyspec search` scores all your contexts against a query and returns ranked results with snippets.
+
+```bash
+whyspec search authentication
+```
+
+```text
+Found 3 matches for "authentication":
+
+  ● add-jwt-auth / JWT authentication implementation [142]
+    Token storage: httpOnly cookie — XSS protection outweighs CSRF...
+  ● add-rate-limiting / Rate limiting middleware [38]
+    Applied to /auth/* endpoints to prevent brute-force...
+  ○ migrate-to-postgres / Database migration [12]
+    Auth session table moved from Redis to Postgres...
+```
+
+Score color indicates relevance: green (100+) for strong matches, yellow (30+) for partial matches, and gray for weak matches.
+
+From an AI agent:
+
+```text
+/whyspec:search authentication
+```
+
+### Filtering results
+
+Limit the number of results with `--limit`:
+
+```bash
+whyspec search "token storage" --limit 5
+```
+
+### JSON output for agent consumption
+
+Pass `--json` to get a structured array your agent can parse to inform its own decisions:
+
+```bash
+whyspec search authentication --json
+```
+
+```json
+[
+  {
+    "change_name": "add-jwt-auth",
+    "id": "ctx_a1b2c3d4",
+    "score": 142,
+    "title": "JWT authentication implementation",
+    "snippet": "Token storage: httpOnly cookie — XSS protection outweighs CSRF..."
+  },
+  {
+    "change_name": "add-rate-limiting",
+    "id": "ctx_f3e4d5c6",
+    "score": 38,
+    "title": "Rate limiting middleware",
+    "snippet": "Applied to /auth/* endpoints to prevent brute-force..."
+  }
+]
+```
+
+This is the CLI-as-oracle pattern: your agent queries WhySpec and uses the results to avoid re-litigating decisions that have already been made.
+
+## Showing the full story
+
+`whyspec show` displays every artifact for a change — intent, design, tasks, captured contexts — and computes the Decision Bridge delta.
+
+```bash
+whyspec show add-jwt-auth
+```
+
+```text
+Change: add-jwt-auth
+
+── Intent ──────────────────────────────────────
+# add-jwt-auth
+Add JWT-based authentication to replace session cookies...
+
+── Design ──────────────────────────────────────
+## Decisions to Make
+- [ ] Token storage: cookie vs localStorage?
+- [ ] Hashing: bcrypt vs argon2?
+
+── Tasks ───────────────────────────────────────
+Progress: 100% (3/3)
+...
+
+── Contexts ────────────────────────────────────
+--- ctx_a1b2c3d4 ---
+...
+
+── Decision Bridge ─────────────────────────────
+  ✓ Token storage: httpOnly cookie
+  ✓ Hashing: bcrypt
+  ⚠ SURPRISE: Added 2FA (not in plan)
+```
+
+The Decision Bridge section resolves each planned decision against what was captured. Surprises — decisions made that were not anticipated in the plan — are flagged with a warning.
+
+From an AI agent:
+
+```text
+/whyspec:show add-jwt-auth
+```
+
+### JSON output with Decision Bridge delta
+
+```bash
+whyspec show add-jwt-auth --json
+```
+
+```json
+{
+  "change_name": "add-jwt-auth",
+  "intent": "# add-jwt-auth\nAdd JWT-based authentication...",
+  "design": "## Decisions to Make\n- [ ] Token storage...",
+  "tasks": "## Tasks\n- [x] Set up JWT middleware...",
+  "contexts": [
+    {
+      "id": "ctx_a1b2c3d4",
+      "content": "# add-jwt-auth\n\n**Context ID:** ctx_a1b2c3d4..."
+    }
+  ],
+  "decision_bridge_delta": {
+    "planned": ["Token storage: cookie vs localStorage?", "Hashing: bcrypt vs argon2?"],
+    "decided": ["Token storage: httpOnly cookie", "Hashing: bcrypt"],
+    "surprises": ["Added 2FA (not in plan)"]
+  }
+}
+```
+
+The `decision_bridge_delta` field gives agents a structured diff between intent and outcome — useful for generating summaries, populating PR descriptions, or answering questions about why a change looks the way it does.
+
+## When to use search and show
+
+<AccordionGroup>
+  <Accordion title="Onboarding new team members">
+    New engineers can search for reasoning about the systems they're working on before making changes. `whyspec search auth` surfaces every decision ever made about authentication — with the rationale attached.
+  </Accordion>
+  <Accordion title="Code review">
+    During review, run `whyspec show <change>` to see the Decision Bridge delta alongside the diff. Reviewers can verify that the implementation matches the stated intent and flag decisions that weren't anticipated.
+  </Accordion>
+  <Accordion title="Debugging regressions">
+    When a bug appears in a system that recently changed, search for the relevant change and show its captured context. The surprises section often contains the answer — something was added that wasn't planned, and that's where the bug lives.
+  </Accordion>
+  <Accordion title="Architecture decisions">
+    Before proposing a new approach, search for past reasoning on the topic. If a similar decision was made before and rejected, the captured context will say why — and save you from relitigating it.
+  </Accordion>
+</AccordionGroup>
+
+<Note>
+  Search scores are computed from keyword overlap across change names, titles, and context content. The more you capture, the more useful search becomes.
+</Note>

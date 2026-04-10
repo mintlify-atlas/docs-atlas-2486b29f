@@ -1,0 +1,198 @@
+---
+title: "whyspec list and status — inspect active changes"
+description: "CLI reference for whyspec list and status. List active changes with progress bars, or get a detailed status card including Decision Bridge state."
+---
+
+`whyspec list` and `whyspec status` are the two inspection commands for understanding the current state of your changes. `list` gives you a high-level overview of every active change in the project, while `status` gives you a detailed breakdown of a specific change — its files, task progress, commit count, and Decision Bridge state.
+
+---
+
+## whyspec list
+
+`whyspec list` scans `.gitwhy/changes/` and displays a summary row for every change folder found, including task progress bars, context file counts, and last-modified timestamps.
+
+### Synopsis
+
+```bash
+whyspec list
+```
+
+### Description
+
+When you run `whyspec list`, the CLI:
+
+1. Reads all change folders under `.gitwhy/changes/`.
+2. For each change, counts the known planning files (`intent.md`, `design.md`, `tasks.md`, `debug.md`) and `ctx_*.md` context files.
+3. Parses `tasks.md` for task progress (completed vs. total).
+4. Records the most recent modification time across all files in the change folder.
+5. In terminal mode, renders a formatted table with progress bars. In `--json` mode, returns a structured array.
+
+### Options
+
+<ParamField path="--json" type="boolean">
+  Output a structured JSON object with a `changes` array instead of the formatted table.
+</ParamField>
+
+### JSON output
+
+```bash
+whyspec list --json
+```
+
+```json
+{
+  "changes": [
+    {
+      "name": "add-jwt-auth",
+      "files_count": 4,
+      "context_count": 1,
+      "task_progress": {
+        "completed": 2,
+        "total": 3
+      },
+      "last_modified": "2024-03-15T14:32:00.000Z"
+    },
+    {
+      "name": "fix-login-redirect",
+      "files_count": 3,
+      "context_count": 0,
+      "task_progress": {
+        "completed": 0,
+        "total": 0
+      },
+      "last_modified": "2024-03-14T09:10:00.000Z"
+    }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `name` | `string` | Change folder name (slug). |
+| `files_count` | `number` | Total file count including planning files and `ctx_*.md` files. |
+| `context_count` | `number` | Number of `ctx_*.md` context files. |
+| `task_progress.completed` | `number` | Completed tasks in `tasks.md`. |
+| `task_progress.total` | `number` | Total tasks in `tasks.md`. |
+| `last_modified` | `string` | ISO 8601 timestamp of the most recently modified file. |
+
+### Terminal output
+
+```bash
+$ whyspec list
+
+Active changes:
+
+  add-jwt-auth [1 ctx]
+    ██████████░░░░░ 66% (2/3)  4 files
+
+  fix-login-redirect
+    ░░░░░░░░░░░░░░░  3 files
+```
+
+---
+
+## whyspec status
+
+`whyspec status` displays a detailed status card for a single named change. It checks which planning files exist, calculates task progress, counts commits since the change was created, and reports the Decision Bridge state — how many decisions were planned and how many have been recorded in context files.
+
+### Synopsis
+
+```bash
+whyspec status <name>
+```
+
+### Arguments
+
+<ParamField path="name" type="string" required>
+  Name of the change to inspect, for example `add-jwt-auth`. This argument is required.
+</ParamField>
+
+### Options
+
+<ParamField path="--json" type="boolean">
+  Output a structured JSON object instead of the formatted status card.
+</ParamField>
+
+### JSON output
+
+```bash
+whyspec status "add-jwt-auth" --json
+```
+
+```json
+{
+  "name": "add-jwt-auth",
+  "files": {
+    "intent": true,
+    "design": true,
+    "tasks": true,
+    "contexts": ["ctx_a1b2c3d4"],
+    "debug": false
+  },
+  "progress": {
+    "completed": 2,
+    "total": 3
+  },
+  "commits": 5,
+  "decision_bridge": {
+    "to_make": 3,
+    "made": 2
+  }
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `name` | `string` | The resolved change name. |
+| `files.intent` | `boolean` | Whether `intent.md` exists. |
+| `files.design` | `boolean` | Whether `design.md` exists. |
+| `files.tasks` | `boolean` | Whether `tasks.md` exists. |
+| `files.contexts` | `string[]` | IDs of all `ctx_*.md` files (without `.md` extension). |
+| `files.debug` | `boolean` | Whether `debug.md` exists. |
+| `progress.completed` | `number` | Completed tasks in `tasks.md`. |
+| `progress.total` | `number` | Total tasks in `tasks.md`. |
+| `commits` | `number` | Number of commits since the `.started` anchor was written. |
+| `decision_bridge.to_make` | `number` | Number of planned decisions extracted from `design.md` and `intent.md`. |
+| `decision_bridge.made` | `number` | Total decisions recorded across all `ctx_<id>.md` files. |
+
+### Terminal output
+
+```bash
+$ whyspec status add-jwt-auth
+
+Status: add-jwt-auth
+
+Files:
+  ✓ intent.md
+  ✓ design.md
+  ✓ tasks.md
+  ✗ debug.md
+  ✓ ctx_a1b2c3d4.md
+
+Tasks:
+  ████████████████████░░░░░░░░░░ 66% (2/3)
+
+Commits: 5 since creation
+
+Decision Bridge:
+  To make: 3
+  Made:    2
+```
+
+---
+
+## Combined workflow example
+
+Use `list` to find the change you want to inspect, then `status` for the full breakdown:
+
+```bash
+# See all active changes
+whyspec list
+
+# Drill into a specific change
+whyspec status add-jwt-auth
+
+# Machine-readable version for agent consumption
+whyspec list --json
+whyspec status add-jwt-auth --json
+```

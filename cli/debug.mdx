@@ -1,0 +1,105 @@
+---
+title: "whyspec debug — scientific method bug investigation"
+description: "CLI reference for whyspec debug. Creates a structured debug session using the scientific method: Observation, Hypothesis, Experiment, and Result."
+---
+
+`whyspec debug` brings the scientific method to bug investigation. Instead of diving directly into code changes, it creates a `debug.md` file inside a dedicated change folder that guides you through four structured phases: Observation, Hypothesis, Experiment, and Result. Before creating the file, the command searches past changes for related context, surfacing prior decisions and reasoning that might already explain the bug.
+
+## Synopsis
+
+```bash
+whyspec debug [name]
+```
+
+## Description
+
+When you run `whyspec debug`, the CLI:
+
+1. Slugifies the bug description into a change folder name.
+2. Searches `.gitwhy/changes/` for related past contexts using the first three words of the description as a query.
+3. Creates the directory `.gitwhy/changes/<slug>/` with a `.started` timestamp anchor.
+4. Writes `debug.md` using the debug template, which contains the four investigation phases.
+5. If related contexts were found, appends a `## Related Contexts` section to `debug.md` listing them with scores and snippets.
+6. In terminal mode, prints next steps guiding you through the investigation workflow.
+
+<Note>
+  A bug description is required. Running `whyspec debug` without an argument exits with an error.
+</Note>
+
+## The four phases
+
+The `debug.md` template structures your investigation into four sections:
+
+1. **Observation** — Document symptoms: what you expected vs. what actually happened, reproduction steps, and affected environment.
+2. **Hypothesis** — Form at least three candidate root causes, each with a falsifiable disproof criterion (how you would rule it out).
+3. **Experiment** — For each hypothesis, record the evidence gathered and the conclusion reached.
+4. **Result** — Document the confirmed root cause, the fix applied, and how to prevent recurrence.
+
+<Note>
+  The Iron Law of debugging: verify the root cause before writing the fix. The template enforces this discipline by separating Experiment (investigation) from Result (fix).
+</Note>
+
+## Arguments
+
+<ParamField path="name" type="string">
+  Name or short description of the bug, for example `"login redirect broken"`. The value is slugified for use as the change folder name. Required — the command exits with an error if omitted.
+</ParamField>
+
+## Options
+
+<ParamField path="--json" type="boolean">
+  Output a structured JSON object instead of terminal output. In JSON mode, the change folder, `.started` file, and `debug.md` are all still created on disk. The JSON payload includes the path, the full template content, and the related context search results.
+</ParamField>
+
+## JSON output
+
+With `--json`, the command prints a `DebugJsonOutput` object:
+
+```bash
+whyspec debug "login redirect broken" --json
+```
+
+```json
+{
+  "path": ".gitwhy/changes/login-redirect-broken",
+  "template": "# Debug: login redirect broken\n\n## Observation\n...",
+  "related_contexts": [
+    {
+      "change_name": "fix-auth-flow",
+      "id": "ctx_b2c3d4e5",
+      "title": "ctx_b2c3d4e5",
+      "score": 76,
+      "snippet": "Redirect URI was not being preserved through the OAuth state parameter..."
+    }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `path` | `string` | Relative path to the debug change folder created on disk. |
+| `template` | `string` | Full content of the written `debug.md`, including any related contexts section. |
+| `related_contexts` | `array` | Up to 5 past search results related to the bug description. Each has `change_name`, `id`, `title`, `score`, and `snippet`. |
+
+## Terminal output
+
+```bash
+$ whyspec debug "login redirect broken"
+
+  Created .gitwhy/changes/login-redirect-broken/
+     ✓ debug.md — scientific investigation template
+
+  Related past contexts:
+     ● fix-auth-flow/ctx_b2c3d4e5 — OAuth state parameter handling
+
+  Next steps:
+     1. Fill in Symptoms (expected vs actual)
+     2. Form 3+ Hypotheses with disproof criteria
+     3. Investigate each hypothesis with evidence
+     4. Verify Root Cause before fixing (Iron Law)
+     5. Run whyspec capture to save reasoning
+```
+
+<Tip>
+  After filling in `debug.md` and finding the root cause, run `whyspec capture` to save the reasoning as a `ctx_<id>.md` file. This makes the bug's investigation searchable for future reference.
+</Tip>

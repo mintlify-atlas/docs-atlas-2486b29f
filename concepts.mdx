@@ -1,0 +1,125 @@
+---
+title: "WhySpec concepts: Decision Bridge and context IDs"
+description: "Learn how the Decision Bridge tracks reasoning from plan to outcome, how .gitwhy/ context files are structured, and what the CLI-as-oracle pattern means."
+---
+
+Most AI coding tools capture *what* was built. WhySpec captures *why* — the open questions surfaced before coding, the decisions resolved during implementation, and the surprises that deviated from the plan. Three concepts underpin how this works: the Decision Bridge, the `.gitwhy/` directory structure, and the CLI-as-oracle pattern.
+
+## The Decision Bridge
+
+The Decision Bridge is WhySpec's core differentiator. It tracks how reasoning **evolves** from intent to outcome by linking the open questions you document before coding to the resolved decisions you record after.
+
+When you run `whyspec plan`, your `design.md` gets a `## Decisions to Make` section — a checklist of the questions your agent will need to answer. When you run `whyspec capture`, those open questions become `## Decisions Made`, populated with what was actually chosen and why. The delta between the two sides reveals what was anticipated, what changed under pressure, and what surprised everyone.
+
+```text
+BEFORE (plan):                           AFTER (capture):
+  ## Decisions to Make                     ## Decisions Made
+  - [ ] Token storage:                     - [x] Token storage: httpOnly cookie
+        cookie vs localStorage?                  -- XSS protection outweighs CSRF
+  - [ ] Hashing: bcrypt vs argon2?         - [x] Hashing: bcrypt
+                                                 -- Better library support
+                                           SURPRISE: Added 2FA (not in plan)
+                                                 -- Security review required it
+```
+
+The plan **predicts** decisions. The capture **records** decisions. The delta shows what was anticipated, what changed, and what was surprising.
+
+<Note>
+  The Decision Bridge isn't just documentation — it's a signal about the quality of your planning. Frequent surprises or large deltas between plan and capture indicate areas where upfront reasoning is weak.
+</Note>
+
+## What gets created
+
+Running `whyspec plan` and `whyspec capture` builds up a `.gitwhy/` directory at your project root. Each change gets its own folder, and each folder holds planning artifacts alongside the captured reasoning file.
+
+```text
+.gitwhy/
+├── changes/
+│   ├── add-jwt-auth/
+│   │   ├── intent.md          # why
+│   │   ├── design.md          # approach + decisions
+│   │   ├── tasks.md           # verification checklist
+│   │   └── ctx_a1b2c3d4.md    # captured reasoning
+│   ├── migrate-to-postgres/
+│   │   ├── intent.md
+│   │   ├── design.md
+│   │   ├── tasks.md
+│   │   └── ctx_f3e4d5c6.md
+│   └── add-rate-limiting/
+│       ├── intent.md
+│       └── design.md          # planning phase, not yet captured
+├── archive/
+└── config.yaml
+```
+
+### File types
+
+| File | Created by | Purpose |
+|------|-----------|---------|
+| `intent.md` | `whyspec plan` | Why the change exists: problem statement, constraints, success criteria |
+| `design.md` | `whyspec plan` | Technical approach, trade-off matrix, and the Decision Bridge "before" side |
+| `tasks.md` | `whyspec plan` | Verification-first checklist — define done before starting |
+| `ctx_<id>.md` | `whyspec capture` | Captured reasoning: decisions made, surprises, trade-offs, files changed |
+
+A change folder that has `intent.md`, `design.md`, and `tasks.md` but no `ctx_*.md` is still in the planning or execution phase. A folder with a `ctx_*.md` file has been fully captured.
+
+<Tip>
+  Commit the entire `.gitwhy/` directory to your repository. These files are the permanent record of why decisions were made — they're as valuable as the code and the tests.
+</Tip>
+
+## Context IDs
+
+Each captured context file gets a unique, stable ID: `ctx_` followed by 8 alphanumeric characters — for example, `ctx_a1b2c3d4`.
+
+```text
+ctx_a1b2c3d4.md
+ctx_f3e4d5c6.md
+ctx_9b8c7d6e.md
+```
+
+Context IDs serve several purposes:
+
+- **Stable references** — you can link to a specific reasoning capture by ID in commit messages, PR descriptions, or issue comments
+- **Search targets** — `whyspec search` indexes across all `ctx_*.md` files and returns results by ID
+- **GitWhy compatibility** — the ID format is compatible with the [GitWhy SaaS platform](/gitwhy-integration), which lets teams share and query reasoning across repositories
+
+The metadata header written to each `ctx_*.md` file records the ID, the branch, the repository, the date, and the commits that were included in the change:
+
+```markdown
+# add-jwt-auth
+
+**Context ID:** ctx_a1b2c3d4
+**Agent:** whyspec
+**Repository:** git@github.com:your-org/your-repo.git
+**Branch:** main
+**Date:** 2026-04-10T12:00:00.000Z
+**Change:** add-jwt-auth
+**Intent:** .gitwhy/changes/add-jwt-auth/intent.md
+**Commits:** a1b2c3d, f4e5d6c
+```
+
+## CLI-as-oracle
+
+Every WhySpec command supports a `--json` flag that returns machine-readable output instead of human-readable terminal output. This is what makes WhySpec a *CLI-as-oracle* rather than a gate the agent passes through.
+
+The pattern works like this: your AI agent calls `whyspec <command> --json`, parses the structured JSON response, and uses that data to inform its own decisions — without ever needing to parse colored terminal output or scrape markdown.
+
+```bash
+# Agent calls this to get templates + context before filling in the plan
+whyspec plan add-jwt-auth --json
+
+# Agent calls this to get the decision list + commits before writing the capture
+whyspec capture add-jwt-auth --json
+```
+
+The `capture --json` response includes the list of open decisions extracted from `design.md` (`decisions_to_make`), the commits since the plan was created (`commits`), and the files that changed (`files_changed`). The agent uses these as structured inputs to populate the XML context template rather than reconstructing them from scratch.
+
+<Note>
+  The `--json` flag is a first-class design principle, not an afterthought. If a command doesn't produce useful structured output for agent consumption, that's a bug.
+</Note>
+
+## Philosophy
+
+Code tells you **what** was built. Tests tell you **how** it works. Only reasoning tells you **why** it exists.
+
+In an era where AI writes most of the code, the human contribution isn't the syntax — it's the judgment. Which approach did we reject and why? What constraint forced a trade-off? What surprised us mid-implementation? WhySpec preserves that judgment so it survives beyond the chat session that created it — searchable, linkable, and committed alongside the code it explains.

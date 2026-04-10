@@ -1,0 +1,112 @@
+---
+title: "whyspec search — find past decisions and reasoning"
+description: "CLI reference for whyspec search. Finds past decisions and reasoning across all changes, returning scored results with snippets and domain filtering."
+---
+
+`whyspec search` queries the full corpus of planning artifacts and context files stored in `.gitwhy/changes/` and returns ranked results with relevance scores and snippets. It is designed to surface past decisions, previously considered trade-offs, and prior reasoning that is relevant to the work you are about to do — giving both developers and AI agents access to institutional memory without leaving the terminal.
+
+## Synopsis
+
+```bash
+whyspec search <query>
+```
+
+## Description
+
+When you run `whyspec search`, the CLI:
+
+1. Scans all change folders under `.gitwhy/changes/`.
+2. Reads `intent.md`, `design.md`, `tasks.md`, and all `ctx_*.md` files in each folder.
+3. Scores each file against the query using keyword relevance.
+4. Applies optional domain filtering with `--domain`.
+5. Returns up to `--limit` results (default: 10), sorted by descending score.
+6. In terminal mode, uses color-coded score indicators: green for high relevance (≥ 100), yellow for medium (≥ 30), dim for low.
+
+## Arguments
+
+<ParamField path="query" type="string" required>
+  The search query, for example `"JWT authentication"` or `"token expiry"`. This argument is required.
+</ParamField>
+
+## Options
+
+<ParamField path="--json" type="boolean">
+  Output a structured JSON array instead of formatted terminal output. Returns the full scored results array.
+</ParamField>
+
+<ParamField path="--domain" type="string">
+  Filter results to a specific domain. Only results whose change name or content matches the domain string are returned.
+</ParamField>
+
+<ParamField path="--limit" type="number" default="10">
+  Maximum number of results to return. Defaults to `10`. Must be a positive integer.
+</ParamField>
+
+## Example usage
+
+```bash
+# Search for past decisions about authentication
+whyspec search "authentication"
+
+# Search with a limit and domain filter
+whyspec search "token expiry" --domain auth --limit 5
+
+# Machine-readable output for agent consumption
+whyspec search "jwt" --json
+```
+
+## Terminal output
+
+```bash
+$ whyspec search "jwt authentication"
+
+  Found 3 matches for "jwt authentication":
+
+     ● add-jwt-auth / Design [142]
+       ...Use RS256 over HS256 for JWT signing. Refresh tokens stored in httpOnly cookies...
+
+     ● add-jwt-auth / ctx_a1b2c3d4 [87]
+       ...Decided to use RS256 after evaluating HS256 security implications...
+
+     ○ fix-token-refresh / intent.md [12]
+       ...Token refresh was failing due to clock skew in JWT validation...
+```
+
+## JSON output
+
+With `--json`, the command prints an array of result objects:
+
+```bash
+whyspec search "jwt" --json
+```
+
+```json
+[
+  {
+    "change_name": "add-jwt-auth",
+    "id": "design",
+    "title": "Design",
+    "score": 142,
+    "snippet": "Use RS256 over HS256 for JWT signing. Refresh tokens stored in httpOnly cookies."
+  },
+  {
+    "change_name": "add-jwt-auth",
+    "id": "ctx_a1b2c3d4",
+    "title": "ctx_a1b2c3d4",
+    "score": 87,
+    "snippet": "Decided to use RS256 after evaluating HS256 security implications."
+  }
+]
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `change_name` | `string` | The change folder the result came from. |
+| `id` | `string` | File identifier within the change (e.g., `intent`, `design`, `ctx_a1b2c3d4`). |
+| `title` | `string` | Human-readable title for the result. |
+| `score` | `number` | Relevance score. Higher is more relevant. |
+| `snippet` | `string` | Short excerpt from the matched content. |
+
+<Tip>
+  Use `whyspec search` at the start of a new change to find related past decisions before writing `intent.md`. This surfaces institutional memory before code is written.
+</Tip>
